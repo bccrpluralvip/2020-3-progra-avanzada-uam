@@ -1,3 +1,4 @@
+using Quiniela.Authentication;
 using Quiniela.Api.Contracts;
 using Quiniela.Api.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -21,6 +22,7 @@ internal static class TeamEndpoints
             var (id, response) = await service.CreateAsync(request, cancellationToken);
             return TypedResults.Created($"/api/teams/{id}", response);
         })
+        .RequireAuthorization(QuinielaAuthorization.WritePolicy)
         .AddEndpointFilter<DtoValidationFilter>()
         .WithName("CreateTeam")
         .WithSummary("Create a team")
@@ -42,6 +44,7 @@ internal static class TeamEndpoints
 
             return TypedResults.Ok(response);
         })
+        .RequireAuthorization(QuinielaAuthorization.WritePolicy)
         .AddEndpointFilter<DtoValidationFilter>()
         .WithName("UpdateTeam")
         .WithSummary("Replace a team")

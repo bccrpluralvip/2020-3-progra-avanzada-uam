@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Quiniela.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Quiniela.Api.Contracts;
@@ -10,6 +12,7 @@ namespace Quiniela.Api.Controllers;
 [Route("api/forecasts")]
 public sealed class ForecastsController(
     IEntityApiService<ForecastRequest, ForecastResponse> service,
+    ForecastCommands commands,
     IHubContext<ForecastsChartHub> hubContext) : ControllerBase
 {
     [HttpGet]
@@ -29,6 +32,7 @@ public sealed class ForecastsController(
         return response is null ? NotFound() : Ok(response);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.ForecastWritePolicy)]
     [HttpPost]
     [ProducesResponseType(typeof(ForecastResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -36,11 +40,12 @@ public sealed class ForecastsController(
         [FromBody] ForecastRequest request,
         CancellationToken cancellationToken)
     {
-        var (id, response) = await service.CreateAsync(request, cancellationToken);
+        var (id, response) = await commands.CreateAsync(request, cancellationToken);
         await NotifyMatchChangedAsync(response.Match.MatchId, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, response);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.ForecastWritePolicy)]
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(ForecastResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -50,35 +55,35 @@ public sealed class ForecastsController(
         [FromBody] ForecastRequest request,
         CancellationToken cancellationToken)
     {
-        var previous = await service.GetByIdAsync(id, cancellationToken);
-        var response = await service.UpdateAsync(id, request, cancellationToken);
-        if (response is null)
+        var result = await commands.UpdateAsync(id, request, cancellationToken);
+        if (result is not { } updated)
         {
             return NotFound();
         }
 
-        if (previous is not null && previous.Match.MatchId != response.Match.MatchId)
+        if (updated.PreviousMatchId != updated.Response.Match.MatchId)
         {
-            await NotifyMatchChangedAsync(previous.Match.MatchId, cancellationToken);
+            await NotifyMatchChangedAsync(updated.PreviousMatchId, cancellationToken);
         }
 
-        await NotifyMatchChangedAsync(response.Match.MatchId, cancellationToken);
-        return Ok(response);
+        await NotifyMatchChangedAsync(updated.Response.Match.MatchId, cancellationToken);
+        return Ok(updated.Response);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.ForecastWritePolicy)]
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        var forecast = await service.GetByIdAsync(id, cancellationToken);
-        var deleted = await service.DeleteAsync(id, cancellationToken);
-        if (deleted && forecast is not null)
+        var matchId = await commands.DeleteAsync(id, cancellationToken);
+        if (matchId is null)
         {
-            await NotifyMatchChangedAsync(forecast.Match.MatchId, cancellationToken);
+            return NotFound();
         }
 
-        return deleted ? NoContent() : NotFound();
+        await NotifyMatchChangedAsync(matchId.Value, cancellationToken);
+        return NoContent();
     }
 
     private Task NotifyMatchChangedAsync(int matchId, CancellationToken cancellationToken) =>

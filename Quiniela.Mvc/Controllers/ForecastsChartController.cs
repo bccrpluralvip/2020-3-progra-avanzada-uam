@@ -80,7 +80,6 @@ public sealed class ForecastsChartController(
             SelectedTeamId = teamId,
             SelectedMatchId = matchId,
             SelectedDate = selectedDate,
-            HubUrl = forecastsApi.HubUrl,
             DailyForecasts = dailyForecasts
         };
 

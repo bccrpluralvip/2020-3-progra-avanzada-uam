@@ -3,6 +3,8 @@
 
 @{
     ViewData["Title"] = "Matches";
+    var canManageForecast = QuinielaAuthorization.OwnForecastUserId(User).HasValue;
+    var canWrite = (await Authorization.AuthorizeAsync(User, QuinielaAuthorization.WritePolicy)).Succeeded;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -10,7 +12,10 @@
         <h1>Matches</h1>
         <p class="text-muted mb-0">Browse matches and expand a row to see forecasts.</p>
     </div>
-    <a asp-action="Create" class="btn btn-primary">Insert match</a>
+    @if (canWrite)
+    {
+        <a asp-action="Create" class="btn btn-primary">Insert match</a>
+    }
 </div>
 
 <form asp-action="Index" method="get" class="row g-3 align-items-end mb-4">
@@ -77,8 +82,15 @@ else
                     <td>
                         <div class="d-flex flex-wrap gap-2">
                             <a asp-action="Details" asp-route-id="@match.MatchId">Details</a>
-                            <a asp-action="Edit" asp-route-id="@match.MatchId">Edit</a>
-                            <a asp-action="Delete" asp-route-id="@match.MatchId" class="text-danger">Delete</a>
+                            @if (canManageForecast)
+                            {
+                                <a asp-controller="MyForecasts" asp-action="Edit" asp-route-id="@match.MatchId">My forecast</a>
+                            }
+                            @if (canWrite)
+                            {
+                                <a asp-action="Edit" asp-route-id="@match.MatchId">Edit</a>
+                                <a asp-action="Delete" asp-route-id="@match.MatchId" class="text-danger">Delete</a>
+                            }
                         </div>
                     </td>
                 </tr>

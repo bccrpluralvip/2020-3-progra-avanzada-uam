@@ -1,3 +1,4 @@
+using Quiniela.Authentication;
 using Quiniela.Api.Contracts;
 using Quiniela.Api.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -21,6 +22,7 @@ internal static class MatchEndpoints
             var (id, response) = await service.CreateAsync(request, cancellationToken);
             return TypedResults.Created($"/api/matches/{id}", response);
         })
+        .RequireAuthorization(QuinielaAuthorization.WritePolicy)
         .AddEndpointFilter<DtoValidationFilter>()
         .WithName("CreateMatch")
         .WithSummary("Create a match")
@@ -42,6 +44,7 @@ internal static class MatchEndpoints
 
             return TypedResults.Ok(response);
         })
+        .RequireAuthorization(QuinielaAuthorization.WritePolicy)
         .AddEndpointFilter<DtoValidationFilter>()
         .WithName("UpdateMatch")
         .WithSummary("Replace a match")

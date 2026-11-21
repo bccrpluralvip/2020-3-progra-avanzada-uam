@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Quiniela.Authentication;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -122,6 +124,7 @@ public sealed class MatchesController(QuinielaDbContext context) : Controller
             FormatJson(match.StatsJson)));
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpGet]
     public async Task<IActionResult> Create(CancellationToken cancellationToken)
     {
@@ -130,6 +133,7 @@ public sealed class MatchesController(QuinielaDbContext context) : Controller
         return View(model);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -162,6 +166,7 @@ public sealed class MatchesController(QuinielaDbContext context) : Controller
         return RedirectToAction(nameof(Details), new { id = match.MatchId });
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpGet]
     public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
     {
@@ -193,6 +198,7 @@ public sealed class MatchesController(QuinielaDbContext context) : Controller
         return View(model);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
@@ -239,6 +245,7 @@ public sealed class MatchesController(QuinielaDbContext context) : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpGet]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
@@ -252,6 +259,7 @@ public sealed class MatchesController(QuinielaDbContext context) : Controller
         return match is null ? NotFound() : View(match);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id, CancellationToken cancellationToken)

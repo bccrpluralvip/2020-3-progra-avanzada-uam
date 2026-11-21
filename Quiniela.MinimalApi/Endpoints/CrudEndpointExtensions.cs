@@ -1,3 +1,4 @@
+using Quiniela.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Quiniela.Api.Services;
@@ -9,7 +10,9 @@ internal static class CrudEndpointExtensions
     public static RouteGroupBuilder MapCrud<TRequest, TResponse>(
         this WebApplication app,
         string route,
-        string resourceName)
+        string resourceName,
+        string writePolicy = QuinielaAuthorization.WritePolicy,
+        bool mapDelete = true)
         where TRequest : notnull
     {
         var group = app.MapGroup($"/api/{route}")
@@ -45,6 +48,11 @@ internal static class CrudEndpointExtensions
         .Produces<TResponse>()
         .Produces(StatusCodes.Status404NotFound);
 
+        if (!mapDelete)
+        {
+            return group;
+        }
+
         group.MapDelete("/{id:int}", async Task<Results<NoContent, NotFound>> (
             int id,
             IEntityApiService<TRequest, TResponse> service,
@@ -53,6 +61,7 @@ internal static class CrudEndpointExtensions
             var deleted = await service.DeleteAsync(id, cancellationToken);
             return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
         })
+        .RequireAuthorization(writePolicy)
         .WithName($"Delete{resourceName}")
         .WithSummary($"Delete a {resourceName.ToLowerInvariant()}")
         .WithDescription($"Deletes a {resourceName.ToLowerInvariant()} by ID, or returns 404 when the ID does not exist.")

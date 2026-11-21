@@ -8,7 +8,7 @@ namespace Quiniela.Api.Contracts;
 public sealed record ForecastRequest
 {
     [Range(1, int.MaxValue)]
-    public int UserId { get; init; }
+    public int? UserId { get; init; }
 
     [Range(1, int.MaxValue)]
     public int MatchId { get; init; }
@@ -19,7 +19,7 @@ public sealed record ForecastRequest
     [Range(0, int.MaxValue)]
     public int PredictedAwayScore { get; init; }
 
-    public required DateTimeOffset SubmittedAt { get; init; }
+    public DateTimeOffset? SubmittedAt { get; init; }
 }
 
 /// <summary>Forecast data returned by the API with its immediate related records.</summary>

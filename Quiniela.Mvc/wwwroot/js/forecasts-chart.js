@@ -19,12 +19,6 @@
     const svgs = [...root.querySelectorAll(".forecast-chart")];
     let optionRequestController;
     let chartRequestId = 0;
-    let connection;
-    let connectionStartPromise;
-    let subscribedMatchId = null;
-    let desiredMatchId = null;
-    let subscriptionQueue = Promise.resolve();
-    let retryTimer;
 
     function renderChart(svg, records, resultType, color) {
         const width = 720;
@@ -168,7 +162,7 @@
         chartContent.classList.toggle("d-none", !hasMatch);
     }
 
-    async function refreshCharts() {
+    async function refreshCharts(quiet = false) {
         const matchId = Number(matchSelect.value);
         const requestId = ++chartRequestId;
         if (!matchId) {
@@ -178,7 +172,7 @@
         }
 
         setChartState(true);
-        status.textContent = "Loading forecasts…";
+        if (!quiet) { status.textContent = "Loading forecasts…"; }
         const query = new URLSearchParams({ matchId: String(matchId), date: dateInput.value });
         try {
             const records = await getJson(`${root.dataset.dataUrl}?${query}`);
@@ -186,11 +180,7 @@
                 return;
             }
             render(records);
-            status.textContent = isLiveSelection()
-                ? connection?.state === signalR.HubConnectionState.Connected
-                    ? "Live updates connected."
-                    : "Live updates connecting…"
-                : "Past date: charts are static.";
+            status.textContent = isLiveSelection() ? "Refreshing every five seconds." : "Past date: charts are static.";
         } catch (error) {
             if (requestId !== chartRequestId) {
                 return;
@@ -198,126 +188,6 @@
             status.textContent = "Could not load forecast charts. Please try again.";
             console.error(error);
         }
-    }
-
-    function createConnection() {
-        if (connection) {
-            return connection;
-        }
-
-        connection = new signalR.HubConnectionBuilder()
-            .withUrl(root.dataset.hubUrl)
-            .withAutomaticReconnect()
-            .build();
-
-        connection.on("ForecastsChanged", async changedMatchId => {
-            if (Number(changedMatchId) !== Number(matchSelect.value) || !isLiveSelection()) {
-                return;
-            }
-
-            await refreshCharts();
-        });
-
-        connection.onreconnecting(() => {
-            if (desiredMatchId !== null) {
-                status.textContent = "Live updates disconnected; reconnecting…";
-            }
-        });
-
-        connection.onreconnected(async () => {
-            subscribedMatchId = null;
-            await updateSubscription();
-            if (desiredMatchId !== null) {
-                status.textContent = "Live updates connected.";
-            }
-        });
-
-        connection.onclose(() => {
-            subscribedMatchId = null;
-            if (desiredMatchId !== null) {
-                status.textContent = "Live updates are disconnected; retrying…";
-                scheduleConnectionRetry();
-            }
-        });
-
-        return connection;
-    }
-
-    async function ensureConnection() {
-        const activeConnection = createConnection();
-        if (activeConnection.state === signalR.HubConnectionState.Connected) {
-            return;
-        }
-        if (connectionStartPromise) {
-            await connectionStartPromise;
-            return;
-        }
-
-        connectionStartPromise = activeConnection.start();
-        try {
-            await connectionStartPromise;
-        } finally {
-            connectionStartPromise = undefined;
-        }
-    }
-
-    function scheduleConnectionRetry() {
-        if (retryTimer || desiredMatchId === null) {
-            return;
-        }
-
-        retryTimer = window.setTimeout(() => {
-            retryTimer = undefined;
-            void updateSubscription();
-        }, 5000);
-    }
-
-    function updateSubscription() {
-        desiredMatchId = matchSelect.value && isLiveSelection()
-            ? Number(matchSelect.value)
-            : null;
-
-        subscriptionQueue = subscriptionQueue.then(async () => {
-            if (desiredMatchId !== null) {
-                try {
-                    await ensureConnection();
-                } catch (error) {
-                    status.textContent = "Live updates unavailable; retrying…";
-                    console.error(error);
-                    scheduleConnectionRetry();
-                    return;
-                }
-            }
-
-            const activeConnection = connection;
-            if (!activeConnection || activeConnection.state !== signalR.HubConnectionState.Connected) {
-                return;
-            }
-
-            if (subscribedMatchId !== null && subscribedMatchId !== desiredMatchId) {
-                await activeConnection.invoke("UnsubscribeFromMatch", subscribedMatchId);
-                subscribedMatchId = null;
-            }
-
-            const matchId = desiredMatchId;
-            if (matchId !== null && subscribedMatchId !== matchId) {
-                await activeConnection.invoke("SubscribeToMatch", matchId);
-                subscribedMatchId = matchId;
-                // Catch changes made before joining the group, including while disconnected.
-                if (desiredMatchId === matchId) {
-                    await refreshCharts();
-                }
-            }
-
-            if (desiredMatchId !== null && subscribedMatchId === desiredMatchId) {
-                status.textContent = "Live updates connected.";
-            }
-        }).catch(error => {
-            status.textContent = "Could not update live forecast subscriptions.";
-            console.error(error);
-        });
-
-        return subscriptionQueue;
     }
 
     sportSelect.addEventListener("change", async () => {
@@ -328,7 +198,6 @@
         setOptions(matchSelect, "Select a match", []);
         matchSelect.disabled = true;
         void refreshCharts();
-        void updateSubscription();
         if (!sportSelect.value) {
             return;
         }
@@ -342,7 +211,6 @@
         setOptions(matchSelect, "Select a match", []);
         matchSelect.disabled = !teamSelect.value;
         void refreshCharts();
-        void updateSubscription();
         if (!teamSelect.value) {
             return;
         }
@@ -356,7 +224,6 @@
 
     matchSelect.addEventListener("change", () => {
         void refreshCharts();
-        void updateSubscription();
     });
 
     dateInput.addEventListener("change", () => {
@@ -364,7 +231,6 @@
             dateInput.value = new Date().toISOString().slice(0, 10);
         }
         void refreshCharts();
-        void updateSubscription();
     });
 
     const initialData = JSON.parse(document.getElementById("forecast-chart-data").textContent);
@@ -372,10 +238,17 @@
         setChartState(true);
         render(initialData);
         status.textContent = isLiveSelection()
-            ? "Live updates connecting…"
+            ? "Refreshing every five seconds."
             : "Past date: charts are static.";
     } else {
         setChartState(false);
     }
-    void updateSubscription();
+    async function pollLatestForecasts() {
+        if (matchSelect.value && isLiveSelection() && !document.hidden) {
+            await refreshCharts(true);
+        }
+        window.setTimeout(pollLatestForecasts, 5000);
+    }
+
+    window.setTimeout(pollLatestForecasts, 5000);
 })();

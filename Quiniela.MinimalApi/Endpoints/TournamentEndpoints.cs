@@ -1,3 +1,4 @@
+using Quiniela.Authentication;
 using Quiniela.Api.Contracts;
 using Quiniela.Api.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -21,6 +22,7 @@ internal static class TournamentEndpoints
             var (id, response) = await service.CreateAsync(request, cancellationToken);
             return TypedResults.Created($"/api/tournaments/{id}", response);
         })
+        .RequireAuthorization(QuinielaAuthorization.WritePolicy)
         .AddEndpointFilter<DtoValidationFilter>()
         .WithName("CreateTournament")
         .WithSummary("Create a tournament")
@@ -42,6 +44,7 @@ internal static class TournamentEndpoints
 
             return TypedResults.Ok(response);
         })
+        .RequireAuthorization(QuinielaAuthorization.WritePolicy)
         .AddEndpointFilter<DtoValidationFilter>()
         .WithName("UpdateTournament")
         .WithSummary("Replace a tournament")

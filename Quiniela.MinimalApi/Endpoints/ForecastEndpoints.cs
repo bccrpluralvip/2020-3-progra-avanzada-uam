@@ -1,3 +1,4 @@
+using Quiniela.Authentication;
 using Quiniela.Api.Contracts;
 using Quiniela.Api.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -11,16 +12,17 @@ internal static class ForecastEndpoints
     {
         var group = app.MapCrud<ForecastRequest, ForecastResponse>(
             "forecasts",
-            "Forecasts");
+            "Forecasts", mapDelete: false);
 
         group.MapPost("/", async Task<Created<ForecastResponse>> (
             ForecastRequest request,
-            IEntityApiService<ForecastRequest, ForecastResponse> service,
+            ForecastCommands commands,
             CancellationToken cancellationToken) =>
         {
-            var (id, response) = await service.CreateAsync(request, cancellationToken);
+            var (id, response) = await commands.CreateAsync(request, cancellationToken);
             return TypedResults.Created($"/api/forecasts/{id}", response);
         })
+        .RequireAuthorization(QuinielaAuthorization.ForecastWritePolicy)
         .AddEndpointFilter<DtoValidationFilter>()
         .WithName("CreateForecast")
         .WithSummary("Create a forecast")
@@ -31,17 +33,13 @@ internal static class ForecastEndpoints
         group.MapPut("/{id:int}", async Task<Results<Ok<ForecastResponse>, NotFound>> (
             int id,
             ForecastRequest request,
-            IEntityApiService<ForecastRequest, ForecastResponse> service,
+            ForecastCommands commands,
             CancellationToken cancellationToken) =>
         {
-            var response = await service.UpdateAsync(id, request, cancellationToken);
-            if (response is null)
-            {
-                return TypedResults.NotFound();
-            }
-
-            return TypedResults.Ok(response);
+            var result = await commands.UpdateAsync(id, request, cancellationToken);
+            return result is { } updated ? TypedResults.Ok(updated.Response) : TypedResults.NotFound();
         })
+        .RequireAuthorization(QuinielaAuthorization.ForecastWritePolicy)
         .AddEndpointFilter<DtoValidationFilter>()
         .WithName("UpdateForecast")
         .WithSummary("Replace a forecast")
@@ -49,5 +47,11 @@ internal static class ForecastEndpoints
         .Produces<ForecastResponse>()
         .Produces(StatusCodes.Status404NotFound)
         .Produces<ValidationProblemDetails>(StatusCodes.Status400BadRequest);
+
+        group.MapDelete("/{id:int}", async Task<Results<NoContent, NotFound>> (
+            int id, ForecastCommands commands, CancellationToken cancellationToken) =>
+            await commands.DeleteAsync(id, cancellationToken) is not null ? TypedResults.NoContent() : TypedResults.NotFound())
+        .RequireAuthorization(QuinielaAuthorization.ForecastWritePolicy)
+        .WithName("DeleteForecasts");
     }
 }

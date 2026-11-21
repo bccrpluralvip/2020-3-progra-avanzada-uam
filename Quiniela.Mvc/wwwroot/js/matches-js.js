@@ -1,4 +1,15 @@
 (() => {
+    async function getApiError(response, fallback) {
+        if (response.headers.get("content-type")?.includes("application/problem+json")) {
+            const problem = await response.json();
+            if (problem.detail) {
+                return problem.detail;
+            }
+        }
+
+        return `${fallback} (HTTP ${response.status}).`;
+    }
+
     const endpoints = document.getElementById("matches-js-endpoints");
     const filters = document.getElementById("matches-js-filters");
     const grid = document.getElementById("matches-js-grid");
@@ -159,12 +170,12 @@
         detail.append(loading);
 
         try {
-            const response = await fetch(`${endpoints.dataset.matchUrl}?id=${encodeURIComponent(matchId)}`, { signal });
+            const response = await fetch(`${endpoints.dataset.matchUrl}?id=${encodeURIComponent(matchId)}`, { signal, headers: { Accept: "application/json" } });
             if (response.status === 404) {
                 throw new Error("This match could not be found.");
             }
             if (!response.ok) {
-                throw new Error(`Unable to load match details (HTTP ${response.status}).`);
+                throw new Error(await getApiError(response, "Unable to load match details"));
             }
 
             renderMatchDetail(await response.json());
@@ -197,9 +208,9 @@
         if (teamInput.value) query.set("teamId", teamInput.value);
 
         try {
-            const response = await fetch(`${endpoints.dataset.matchesUrl}?${query}`, { signal });
+            const response = await fetch(`${endpoints.dataset.matchesUrl}?${query}`, { signal, headers: { Accept: "application/json" } });
             if (!response.ok) {
-                throw new Error(`Unable to refresh matches (HTTP ${response.status}).`);
+                throw new Error(await getApiError(response, "Unable to refresh matches"));
             }
 
             const result = await response.json();

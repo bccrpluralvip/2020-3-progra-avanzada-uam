@@ -1,14 +1,17 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.EntityFrameworkCore;
 using Quiniela.Api.Contracts;
 using Quiniela.MinimalApi.Endpoints;
 using Quiniela.MinimalApi.Middleware;
 using Quiniela.Api.Services;
+using Quiniela.Authentication;
 using Quiniela.BusinessLogic.Crud;
 using Quiniela.BusinessLogic.Queries;
 using Quiniela.Model;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddQuinielaAuthorization(builder.Configuration, BearerTokenDefaults.AuthenticationScheme);
 
 var connectionString = builder.Configuration.GetConnectionString("MySecretPostgresConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -20,6 +23,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<QuinielaDbContext>(
     options => options.UseQuinielaPostgres(connectionString));
 builder.Services.AddEntityApiServices();
+builder.Services.AddScoped<ForecastCommands>();
 builder.Services.AddScoped<MatchQueryBusinessLogic>();
 builder.Services.AddScoped<DtoValidationFilter>();
 builder.Services.AddOpenApi();
@@ -32,6 +36,9 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseForecastVisibility();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {

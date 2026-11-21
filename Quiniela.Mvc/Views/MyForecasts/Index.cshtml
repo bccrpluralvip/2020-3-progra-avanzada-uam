@@ -1,0 +1,34 @@
+@model IReadOnlyList<Quiniela.Model.Forecast>
+@{
+    ViewData["Title"] = "My forecasts";
+}
+
+<h1>My forecasts</h1>
+<p><a asp-controller="Matches" asp-action="Index">Browse matches to add a forecast</a></p>
+@if (Model.Count == 0)
+{
+    <p>You have no forecasts yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Match</th><th>Predicted score</th><th>Actions</th></tr></thead>
+        <tbody>
+        @foreach (var forecast in Model)
+        {
+            <tr>
+                <td>@forecast.Match.HomeTeam.Name vs @forecast.Match.AwayTeam.Name</td>
+                <td>@forecast.PredictedHomeScore – @forecast.PredictedAwayScore</td>
+                <td>
+                    <div class="d-flex gap-2 align-items-center">
+                        <a asp-action="Edit" asp-route-id="@forecast.MatchId">Edit</a>
+                        <form asp-action="Delete" asp-route-id="@forecast.ForecastId" method="post">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

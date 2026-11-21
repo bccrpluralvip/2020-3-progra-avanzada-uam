@@ -8,20 +8,20 @@ public static class ApiMappings
 {
     public static Forecast ToEntity(ForecastRequest request) => new()
     {
-        UserId = request.UserId,
+        UserId = request.UserId ?? throw new ArgumentException("A forecast requires an owner."),
         MatchId = request.MatchId,
         PredictedHomeScore = request.PredictedHomeScore,
         PredictedAwayScore = request.PredictedAwayScore,
-        SubmittedAt = request.SubmittedAt.UtcDateTime
+        SubmittedAt = (request.SubmittedAt ?? throw new ArgumentException("A forecast requires a submission time.")).UtcDateTime
     };
 
     public static void Apply(Forecast entity, ForecastRequest request)
     {
-        entity.UserId = request.UserId;
+        entity.UserId = request.UserId ?? throw new ArgumentException("A forecast requires an owner.");
         entity.MatchId = request.MatchId;
         entity.PredictedHomeScore = request.PredictedHomeScore;
         entity.PredictedAwayScore = request.PredictedAwayScore;
-        entity.SubmittedAt = request.SubmittedAt.UtcDateTime;
+        entity.SubmittedAt = (request.SubmittedAt ?? throw new ArgumentException("A forecast requires a submission time.")).UtcDateTime;
     }
 
     public static ForecastResponse ToResponse(Forecast entity) => new(

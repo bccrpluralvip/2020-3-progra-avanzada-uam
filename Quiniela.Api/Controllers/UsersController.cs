@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Quiniela.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Quiniela.Api.Contracts;
 using Quiniela.Api.Services;
@@ -26,6 +28,7 @@ public sealed class UsersController(
         return response is null ? NotFound() : Ok(response);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.AdminPolicy)]
     [HttpPost]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -37,6 +40,7 @@ public sealed class UsersController(
         return CreatedAtAction(nameof(GetById), new { id }, response);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.AdminPolicy)]
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -50,6 +54,7 @@ public sealed class UsersController(
         return response is null ? NotFound() : Ok(response);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.AdminPolicy)]
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

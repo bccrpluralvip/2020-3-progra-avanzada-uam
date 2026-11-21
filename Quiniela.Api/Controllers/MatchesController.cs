@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Quiniela.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Quiniela.Api.Contracts;
 using Quiniela.Api.Services;
@@ -51,6 +53,7 @@ public sealed class MatchesController(
         return response is null ? NotFound() : Ok(response);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpPost]
     [ProducesResponseType(typeof(MatchResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -62,6 +65,7 @@ public sealed class MatchesController(
         return CreatedAtAction(nameof(GetById), new { id }, response);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(MatchResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -75,6 +79,7 @@ public sealed class MatchesController(
         return response is null ? NotFound() : Ok(response);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

@@ -13,6 +13,5 @@ public sealed class ForecastsChartViewModel
     public int? SelectedTeamId { get; init; }
     public int? SelectedMatchId { get; init; }
     public required DateOnly SelectedDate { get; init; }
-    public required string HubUrl { get; init; }
     public required IReadOnlyList<ForecastCountResponse> DailyForecasts { get; init; }
 }

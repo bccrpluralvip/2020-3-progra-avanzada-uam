@@ -1,14 +1,17 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.EntityFrameworkCore;
 using Quiniela.Api.Contracts;
 using Quiniela.Api.Hubs;
 using Quiniela.Api.Middleware;
 using Quiniela.Api.Services;
+using Quiniela.Authentication;
 using Quiniela.BusinessLogic.Crud;
 using Quiniela.BusinessLogic.Queries;
 using Quiniela.Model;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddQuinielaAuthorization(builder.Configuration, BearerTokenDefaults.AuthenticationScheme);
 
 var connectionString = builder.Configuration.GetConnectionString("MySecretPostgresConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -36,6 +39,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddScoped<MatchQueryBusinessLogic>();
 builder.Services.AddScoped<ForecastQueryBusinessLogic>();
+builder.Services.AddScoped<ForecastCommands>();
 builder.Services.AddHostedService<ForecastsChartChangeMonitor>();
 builder.Services.AddEntityApiService<Forecast, ForecastRequest, ForecastResponse, ForecastBusinessLogic>(
     forecast => forecast.ForecastId,
@@ -73,6 +77,9 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors("MvcClient");
+app.UseAuthentication();
+app.UseForecastVisibility();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -80,6 +87,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
-app.MapHub<ForecastsChartHub>("/hubs/forecasts").RequireCors("MvcClient");
+app.MapHub<ForecastsChartHub>("/hubs/forecasts", options => options.CloseOnAuthenticationExpiration = true)
+    .RequireCors("MvcClient").RequireAuthorization(QuinielaAuthorization.WritePolicy);
 
 app.Run();

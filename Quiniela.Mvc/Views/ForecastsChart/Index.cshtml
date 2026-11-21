@@ -60,7 +60,6 @@
 <div id="forecast-chart-root"
      data-selected-match-id="@Model.SelectedMatchId"
      data-selected-date="@selectedDateText"
-     data-hub-url="@Model.HubUrl"
      data-data-url="@Url.Action("GetChartData", "ForecastsChart")"
      data-teams-url="@Url.Action("GetTeams", "ForecastsChart")"
      data-matches-url="@Url.Action("GetMatches", "ForecastsChart")">
@@ -86,6 +85,5 @@
 </div>
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@10.0.0/dist/browser/signalr.min.js"></script>
     <script src="~/js/forecasts-chart.js" asp-append-version="true"></script>
 }

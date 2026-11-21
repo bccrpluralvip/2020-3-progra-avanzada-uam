@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Quiniela.Api.Middleware;
 
@@ -13,6 +14,7 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
     {
         var (statusCode, title) = exception switch
         {
+            _ when IsPostgresUnavailable(exception) => (StatusCodes.Status503ServiceUnavailable, "PostgreSQL is unavailable"),
             ArgumentException => (StatusCodes.Status400BadRequest, "Invalid request"),
             DbUpdateException => (StatusCodes.Status409Conflict, "Data conflict"),
             _ => (0, null)
@@ -34,5 +36,24 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
         }, cancellationToken);
 
         return true;
+    }
+
+    private static bool IsPostgresUnavailable(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException postgres)
+            {
+                return postgres.SqlState.StartsWith("08", StringComparison.Ordinal) ||
+                    postgres.SqlState == PostgresErrorCodes.CannotConnectNow;
+            }
+
+            if (current is NpgsqlException)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

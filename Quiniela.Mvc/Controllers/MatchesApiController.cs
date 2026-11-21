@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Quiniela.Authentication;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -94,6 +96,7 @@ public sealed class MatchesApiController(MatchesApiClient matchesApi) : Controll
             JsonSerializer.Serialize(match.StatsJson, new JsonSerializerOptions { WriteIndented = true })));
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpGet]
     public async Task<IActionResult> Create(CancellationToken cancellationToken)
     {
@@ -102,6 +105,7 @@ public sealed class MatchesApiController(MatchesApiClient matchesApi) : Controll
         return View("~/Views/Matches/Create.cshtml", model);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -119,6 +123,7 @@ public sealed class MatchesApiController(MatchesApiClient matchesApi) : Controll
         return RedirectToAction(nameof(Details), new { id = created.MatchId });
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpGet]
     public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
     {
@@ -133,6 +138,7 @@ public sealed class MatchesApiController(MatchesApiClient matchesApi) : Controll
         return View("~/Views/Matches/Edit.cshtml", model);
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
@@ -167,6 +173,7 @@ public sealed class MatchesApiController(MatchesApiClient matchesApi) : Controll
         return updated is null ? NotFound() : RedirectToAction(nameof(Details), new { id });
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpGet]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
@@ -174,6 +181,7 @@ public sealed class MatchesApiController(MatchesApiClient matchesApi) : Controll
         return match is null ? NotFound() : View(ToDeleteViewModel(match));
     }
 
+    [Authorize(Policy = QuinielaAuthorization.WritePolicy)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id, CancellationToken cancellationToken)

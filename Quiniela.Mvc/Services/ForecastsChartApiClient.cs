@@ -5,10 +5,6 @@ namespace Quiniela.Mvc.Services;
 
 public sealed class ForecastsChartApiClient(HttpClient httpClient)
 {
-    public string HubUrl => new Uri(httpClient.BaseAddress
-        ?? throw new InvalidOperationException("The forecasts API base address is not configured."),
-        "hubs/forecasts").ToString();
-
     public async Task<IReadOnlyList<ForecastCountResponse>> GetByMatchAsync(
         int matchId,
         CancellationToken cancellationToken)

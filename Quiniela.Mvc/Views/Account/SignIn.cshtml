@@ -1,0 +1,23 @@
+@model string
+
+@{
+    ViewData["Title"] = "Sign in or sign up";
+}
+
+<h1>Sign in or sign up</h1>
+<p>Your first Google sign-in creates your Quiniela account.</p>
+@if (ViewData["GoogleEnabled"] is not true)
+{
+    <p class="alert alert-warning">Google sign-in is unavailable until the site's Google OAuth client is configured.</p>
+}
+else if (!Context.Request.IsHttps)
+{
+    <p class="alert alert-warning">Open the HTTPS version of the site to continue with Google.</p>
+}
+else
+{
+    <form asp-controller="Account" asp-action="BeginSignIn" method="post">
+        <input type="hidden" name="returnUrl" value="@Model" />
+        <button type="submit" class="btn btn-primary">Continue with Google</button>
+    </form>
+}
