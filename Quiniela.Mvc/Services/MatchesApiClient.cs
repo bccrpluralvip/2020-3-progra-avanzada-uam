@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Quiniela.Api.Contracts;
+using Quiniela.Model;
 
 namespace Quiniela.Mvc.Services;
 
@@ -65,6 +66,11 @@ public sealed class MatchesApiClient(HttpClient httpClient)
     public Task<IReadOnlyList<TeamResponse>> GetTeamsAsync(CancellationToken cancellationToken) =>
         GetAllPagesAsync<TeamResponse>("api/teams", cancellationToken);
 
+    public Task<IReadOnlyList<SportJsonValueResponse>?> TryGetSportJsonValuesAsync(
+        Sport sport,
+        CancellationToken cancellationToken) =>
+        TryGetAllPagesAsync<SportJsonValueResponse>($"api/queries/sports-json-values/by-sport/{sport}", cancellationToken);
+
     public Task<IReadOnlyList<TournamentResponse>> GetTournamentsAsync(CancellationToken cancellationToken) =>
         GetAllPagesAsync<TournamentResponse>("api/tournaments", cancellationToken);
 
@@ -108,6 +114,12 @@ public sealed class MatchesApiClient(HttpClient httpClient)
 
     private async Task<IReadOnlyList<T>> GetAllPagesAsync<T>(
         string endpoint,
+        CancellationToken cancellationToken) =>
+        await TryGetAllPagesAsync<T>(endpoint, cancellationToken)
+        ?? throw new InvalidOperationException($"The API returned no data for '{endpoint}'.");
+
+    private async Task<IReadOnlyList<T>?> TryGetAllPagesAsync<T>(
+        string endpoint,
         CancellationToken cancellationToken)
     {
         var items = new List<T>();
@@ -119,7 +131,7 @@ public sealed class MatchesApiClient(HttpClient httpClient)
                 cancellationToken);
             if (page is null)
             {
-                throw new InvalidOperationException($"The API returned no data for '{endpoint}'.");
+                return null;
             }
 
             items.AddRange(page);

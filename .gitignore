@@ -63,6 +63,7 @@ Quiniela.Mvc/wwwroot/*
 Quiniela.Mvc/wwwroot/js/*
 !Quiniela.Mvc/wwwroot/js/matches-js.js
 !Quiniela.Mvc/wwwroot/js/forecasts-chart.js
+!Quiniela.Mvc/wwwroot/js/json-stats-query.js
 
 # Visual Studio 2017 auto generated files
 Generated\ Files/

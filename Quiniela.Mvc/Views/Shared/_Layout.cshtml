@@ -44,6 +44,9 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="ForecastsChart" asp-action="Index">Forecast charts</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="JsonStatsQuery" asp-action="Index">JSON stats</a>
+                        </li>
                         @if (QuinielaAuthorization.OwnForecastUserId(User).HasValue)
                         {
                             <li class="nav-item">

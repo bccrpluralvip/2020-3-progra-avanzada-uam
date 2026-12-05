@@ -21,15 +21,18 @@ public sealed class SportJsonValueQueryBusinessLogic(QuinielaDbContext context)
             throw new ArgumentOutOfRangeException(nameof(pageNumber), "The requested page offset is too large.");
         }
 
-        return context.SportJsonValues
+        return QueryBySport(sport).Skip((int)offset).Take(pageSize).ToListAsync(cancellationToken);
+    }
+
+    public Task<List<SportJsonValueRecord>> GetAllBySportAsync(Sport sport, CancellationToken cancellationToken) =>
+        QueryBySport(sport).ToListAsync(cancellationToken);
+
+    private IQueryable<SportJsonValueRecord> QueryBySport(Sport sport) =>
+        context.SportJsonValues
             .AsNoTracking()
             .Where(value => value.Sport == sport)
             .OrderBy(value => value.JsonStat)
-            .Skip((int)offset)
-            .Take(pageSize)
-            .Select(value => new SportJsonValueRecord(value.JsonStat, value.DisplayJsonStat))
-            .ToListAsync(cancellationToken);
-    }
+            .Select(value => new SportJsonValueRecord(value.JsonStat, value.DisplayJsonStat));
 }
 
 public sealed record SportJsonValueRecord(string JsonStat, string DisplayJsonStat);

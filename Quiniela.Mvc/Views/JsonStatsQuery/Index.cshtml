@@ -1,0 +1,151 @@
+@model JsonStatsQueryViewModel
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "JSON stats";
+    var isBetween = Model.Comparison == JsonStatComparison.Between;
+    var statLabel = Model.Stats.FirstOrDefault(stat => stat.Value == Model.JsonStat)?.Text;
+
+    Dictionary<string, string> PageParameters(int page) => new()
+    {
+        ["search"] = "true",
+        ["sport"] = Model.Sport.ToString() ?? "",
+        ["jsonStat"] = Model.JsonStat ?? "",
+        ["comparison"] = Model.Comparison.ToString(),
+        ["value"] = Model.Value?.ToString(CultureInfo.InvariantCulture) ?? "",
+        ["upperValue"] = isBetween ? Model.UpperValue?.ToString(CultureInfo.InvariantCulture) ?? "" : "",
+        ["from"] = Model.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
+        ["through"] = Model.Through?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
+        ["pageSize"] = Model.PageSize.ToString(CultureInfo.InvariantCulture),
+        ["pageNumber"] = page.ToString(CultureInfo.InvariantCulture)
+    };
+}
+
+<h1>JSON stats</h1>
+
+<form id="json-stats-query" asp-action="Index" method="get" class="row g-3 mb-4"
+      data-stats-url="@Url.Action("GetStats")" data-max-days="@Model.MaxDateRangeDays">
+    <input type="hidden" name="search" value="true" />
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="col-12 text-danger" role="alert"></div>
+    }
+
+    <div class="col-md-4">
+        <label asp-for="Sport" class="form-label">Sport</label>
+        <select asp-for="Sport" asp-items="Model.Sports" class="form-select" required>
+            <option value="">Select a sport</option>
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="JsonStat" class="form-label">Statistic</label>
+        <select asp-for="JsonStat" asp-items="Model.Stats" class="form-select" required
+                aria-describedby="stat-status" disabled="@(Model.Sport is null)">
+            <option value="">Select a statistic</option>
+        </select>
+        <div id="stat-status" class="form-text" role="status">
+            @if (Model.Sport is not null && Model.Stats.Count == 0)
+            {
+                <span>No statistics are available for this sport.</span>
+            }
+        </div>
+        <button id="retry-stats" type="button" class="btn btn-link btn-sm p-0" hidden>Retry loading statistics</button>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Comparison" class="form-label">Operator</label>
+        <select asp-for="Comparison" class="form-select">
+            <option value="Equal">=</option>
+            <option value="LessThanOrEqual">&lt;=</option>
+            <option value="GreaterThanOrEqual">&gt;=</option>
+            <option value="Between">Between</option>
+        </select>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <label asp-for="Value" class="form-label">@(isBetween ? "Lower value" : "Value")</label>
+        <input asp-for="Value" type="number" step="any" class="form-control" required />
+    </div>
+    <div class="col-sm-6 col-md-3" id="upper-value-field" hidden="@(!isBetween)">
+        <label asp-for="UpperValue" class="form-label">Upper value</label>
+        <input asp-for="UpperValue" type="number" step="any" class="form-control"
+               required="@isBetween" disabled="@(!isBetween)" />
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <label asp-for="From" class="form-label">From (UTC)</label>
+        <input asp-for="From" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" required />
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <label asp-for="Through" class="form-label">Through (UTC)</label>
+        <input asp-for="Through" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control"
+               aria-describedby="date-range-limit" required />
+        <div id="date-range-limit" class="form-text">Up to @Model.MaxDateRangeDays days, including both dates.</div>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <label asp-for="PageSize" class="form-label">Page size</label>
+        <input asp-for="PageSize" type="number" min="1" max="@Model.MaxPageSize" class="form-control" required />
+    </div>
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">Search matches</button>
+    </div>
+</form>
+
+@if (Model.HasResults)
+{
+    @if (Model.Matches.Count == 0)
+    {
+        <p>No matches were found on this page.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Played at (UTC)</th>
+                        <th scope="col">Match</th>
+                        <th scope="col">Score</th>
+                        <th scope="col">@statLabel</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var match in Model.Matches)
+                    {
+                        <tr>
+                            <td>@match.PlayedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                            <td><a asp-controller="Matches" asp-action="Details" asp-route-id="@match.MatchId">@match.HomeTeamName vs @match.AwayTeamName</a></td>
+                            <td>@(match.HomeScore is { } homeScore && match.AwayScore is { } awayScore ? $"{homeScore} – {awayScore}" : "—")</td>
+                            <td>
+                                @if (match.MatchStat is { } value)
+                                {
+                                    @value
+                                }
+                                else
+                                {
+                                    <span>Home @(match.HomeStat ?? "—") / Away @(match.AwayStat ?? "—")</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (Model.PageNumber > 1 || Model.HasNextPage)
+    {
+        <nav aria-label="Match pages" class="d-flex align-items-center gap-3">
+            @if (Model.PageNumber > 1)
+            {
+                <a asp-action="Index" asp-all-route-data="PageParameters(Model.PageNumber - 1)" class="btn btn-outline-secondary">Previous</a>
+            }
+            <span>Page @Model.PageNumber</span>
+            @if (Model.HasNextPage && Model.PageNumber < int.MaxValue)
+            {
+                <a asp-action="Index" asp-all-route-data="PageParameters(Model.PageNumber + 1)" class="btn btn-outline-secondary">Next</a>
+            }
+        </nav>
+    }
+}
+
+@section Scripts {
+    <script src="~/js/json-stats-query.js" asp-append-version="true"></script>
+}

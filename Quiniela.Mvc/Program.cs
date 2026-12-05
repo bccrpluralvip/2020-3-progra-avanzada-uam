@@ -4,7 +4,9 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Quiniela.Authentication;
+using Quiniela.BusinessLogic.Queries;
 using Quiniela.Model;
+using Quiniela.Mvc.Models;
 using Quiniela.Mvc.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -67,6 +69,13 @@ if (!Uri.TryCreate(matchesApiBaseUrl, UriKind.Absolute, out var matchesApiUri))
 }
 
 builder.Services.AddTransient<ApiAuthenticationHandler>();
+builder.Services.AddScoped<MatchJsonStatsQueryBusinessLogic>();
+builder.Services.AddScoped<SportJsonValueQueryBusinessLogic>();
+builder.Services.AddOptions<JsonStatsQueryOptions>()
+    .BindConfiguration("JsonStatsQuery")
+    .Validate(options => options.MaxDateRangeDays >= 1 && options.MaxPageSize >= JsonStatsQueryOptions.DefaultPageSize,
+        "The JSON stats date range must allow at least one day and the page size limit must allow the default page size.")
+    .ValidateOnStart();
 builder.Services.AddHttpClient<MatchesApiClient>(client =>
 {
     client.BaseAddress = matchesApiUri;
