@@ -212,3 +212,6 @@ public sealed record MatchQueryResponse(
     string StatusName,
     int? HomeScore,
     int? AwayScore);
+
+/// <summary>A JSON stat key and its display label.</summary>
+public sealed record SportJsonValueResponse(string JsonStat, string DisplayJsonStat);

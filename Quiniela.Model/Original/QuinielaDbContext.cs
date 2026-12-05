@@ -15,6 +15,8 @@ public partial class QuinielaDbContext : DbContext
 
     public virtual DbSet<Match> Matches { get; set; }
 
+    public virtual DbSet<SportJsonValue> SportJsonValues { get; set; }
+
     public virtual DbSet<Team> Teams { get; set; }
 
     public virtual DbSet<Tournament> Tournaments { get; set; }
@@ -91,6 +93,17 @@ public partial class QuinielaDbContext : DbContext
                 .HasForeignKey(d => d.TournamentId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("matches_tournament_id_fkey");
+        });
+
+        modelBuilder.Entity<SportJsonValue>(entity =>
+        {
+            entity.HasKey(e => new { e.Sport, e.JsonStat }).HasName("sports_json_values_pkey");
+
+            entity.ToTable("sports_json_values", "user_25");
+
+            entity.Property(e => e.Sport).HasColumnName("sport");
+            entity.Property(e => e.JsonStat).HasColumnName("json_stat");
+            entity.Property(e => e.DisplayJsonStat).HasColumnName("display_json_stat");
         });
 
         modelBuilder.Entity<Team>(entity =>

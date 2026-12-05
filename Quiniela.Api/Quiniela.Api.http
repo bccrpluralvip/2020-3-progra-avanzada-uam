@@ -189,3 +189,6 @@ GET {{baseUrl}}/queries/matches/by-tournament/1
 
 ### Get team matches within date range
 GET {{baseUrl}}/queries/matches/by-team/1?from=2026-01-01T00:00:00Z&to=2026-12-31T23:59:59Z&pageNumber=1&pageSize=10
+
+### Get JSON stat keys and display labels for a sport
+GET {{baseUrl}}/queries/sports-json-values/by-sport/football?pageNumber=1&pageSize=10

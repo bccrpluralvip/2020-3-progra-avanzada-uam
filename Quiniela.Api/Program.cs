@@ -39,6 +39,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddScoped<MatchQueryBusinessLogic>();
 builder.Services.AddScoped<ForecastQueryBusinessLogic>();
+builder.Services.AddScoped<SportJsonValueQueryBusinessLogic>();
 builder.Services.AddScoped<ForecastCommands>();
 builder.Services.AddHostedService<ForecastsChartChangeMonitor>();
 builder.Services.AddEntityApiService<Forecast, ForecastRequest, ForecastResponse, ForecastBusinessLogic>(
