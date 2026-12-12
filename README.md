@@ -151,3 +151,21 @@ dotnet test .\Quiniela.BusinessLogic.Tests\Quiniela.BusinessLogic.Tests.csproj
 ```
 
 The tests cover exact scores, wins for both teams, ties, correct results with one exact score, and incorrect results.
+
+## CI/CD to Azure App Service
+
+Every push to `feature/clase-semanal` runs the [GitHub Actions workflow](.github/workflows/quiniela-deploy.yml). It builds the .NET 10 solution, runs both test projects, and uploads a `quiniela-<commit SHA>` artifact containing the API and MVC deployment ZIPs. The workflow deploys and checks `quiniela-api-uam-2026` before deploying and checking `quiniela-uam-2026`.
+
+The MVC build restores Bootstrap, jQuery, and the validation libraries into `wwwroot/lib` using the versions pinned in [libman.json](./Quiniela.Mvc/libman.json). The first build from a clean checkout needs access to jsDelivr.
+
+The deployment job uses GitHub OpenID Connect. In the GitHub repository, open **Settings → Secrets and variables → Actions → Variables** and add these repository variables.
+
+| Variable | Azure value |
+| --- | --- |
+| `QUINIELA_AZURE_CLIENT_ID` | Client ID of the user-assigned managed identity |
+| `QUINIELA_AZURE_TENANT_ID` | Microsoft Entra tenant ID |
+| `QUINIELA_AZURE_SUBSCRIPTION_ID` | Subscription ID of the two App Services |
+
+Grant the managed identity `Website Contributor` on each App Service. Its federated credential trusts `repo:bccrpluralvip/2020-3-progra-avanzada-uam:ref:refs/heads/feature/clase-semanal` from `https://token.actions.githubusercontent.com` with audience `api://AzureADTokenExchange`.
+
+The workflow publishes application files. Manage runtime configuration in App Service and apply schema changes to PostgreSQL before deploying code that depends on them.

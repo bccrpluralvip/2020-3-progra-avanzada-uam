@@ -1,0 +1,87 @@
+name: Build and deploy Quiniela
+
+on:
+  push:
+    branches: [feature/clase-semanal]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quiniela-uam-2026
+  queue: max
+
+jobs:
+  build:
+    name: Test and package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore Quiniela.slnx
+      - name: Build
+        run: dotnet build Quiniela.slnx --configuration Release --no-restore
+      - name: Test
+        run: dotnet test Quiniela.slnx --configuration Release --no-build
+      - name: Publish the API
+        run: dotnet publish Quiniela.Api/Quiniela.Api.csproj --configuration Release --no-build --output artifacts/publish/api
+      - name: Publish the MVC site
+        run: dotnet publish Quiniela.Mvc/Quiniela.Mvc.csproj --configuration Release --no-build --output artifacts/publish/mvc
+      - name: Create Azure deployment packages
+        run: |
+          New-Item -ItemType Directory -Path artifacts/packages | Out-Null
+          foreach ($app in @('api', 'mvc')) {
+            $source = Join-Path $PWD "artifacts/publish/$app"
+            $zip = Join-Path $PWD "artifacts/packages/quiniela-$app.zip"
+            Compress-Archive -Path "$source/*" -DestinationPath $zip
+          }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: quiniela-${{ github.sha }}
+          path: artifacts/packages/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  deploy:
+    name: Deploy to Azure App Service
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: quiniela-${{ github.sha }}
+          path: packages
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.QUINIELA_AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.QUINIELA_AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.QUINIELA_AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy the API
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: quiniela-api-uam-2026
+          resource-group-name: rg-quiniela-uam
+          package: packages/quiniela-api.zip
+      - name: Verify the API
+        run: curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 5 --max-time 20 'https://quiniela-api-uam-2026.azurewebsites.net/api/queries/sports-json-values/by-sport/Soccer?pageSize=1'
+      - name: Deploy the MVC site
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: quiniela-uam-2026
+          resource-group-name: rg-quiniela-uam
+          package: packages/quiniela-mvc.zip
+      - name: Verify the site
+        run: |
+          for path in /JsonStatsQuery /lib/bootstrap/dist/css/bootstrap.min.css; do
+            curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 5 --max-time 20 --output /dev/null "https://quiniela-uam-2026.azurewebsites.net$path"
+          done

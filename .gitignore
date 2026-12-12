@@ -59,6 +59,10 @@ bld/
 wwwroot/
 !Quiniela.Mvc/wwwroot/
 Quiniela.Mvc/wwwroot/*
+!Quiniela.Mvc/wwwroot/favicon.ico
+!Quiniela.Mvc/wwwroot/css/
+Quiniela.Mvc/wwwroot/css/*
+!Quiniela.Mvc/wwwroot/css/site.css
 !Quiniela.Mvc/wwwroot/js/
 Quiniela.Mvc/wwwroot/js/*
 !Quiniela.Mvc/wwwroot/js/matches-js.js
