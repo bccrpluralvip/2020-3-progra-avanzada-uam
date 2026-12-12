@@ -24,6 +24,9 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Restore
         run: dotnet restore Quiniela.slnx
+      # Restore files before MSBuild evaluates the web project's static assets.
+      - name: Restore MVC browser libraries
+        run: dotnet msbuild Quiniela.Mvc/Quiniela.Mvc.csproj -target:LibraryManagerRestore
       - name: Build
         run: dotnet build Quiniela.slnx --configuration Release --no-restore
       - name: Test
@@ -82,6 +85,13 @@ jobs:
           package: packages/quiniela-mvc.zip
       - name: Verify the site
         run: |
-          for path in /JsonStatsQuery /lib/bootstrap/dist/css/bootstrap.min.css; do
-            curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 5 --max-time 20 --output /dev/null "https://quiniela-uam-2026.azurewebsites.net$path"
+          for path in /JsonStatsQuery \
+            /lib/bootstrap/dist/css/bootstrap.min.css \
+            /lib/bootstrap/dist/js/bootstrap.bundle.min.js \
+            /lib/jquery/dist/jquery.min.js \
+            /lib/jquery-validation/dist/jquery.validate.min.js \
+            /lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js; do
+            url="https://quiniela-uam-2026.azurewebsites.net$path"
+            printf 'Checking %s\n' "$url"
+            curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 5 --max-time 20 --output /dev/null "$url"
           done
